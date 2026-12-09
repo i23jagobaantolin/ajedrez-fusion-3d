@@ -377,7 +377,7 @@ function end(){turn=turn==='w'?'b':'w';sel=null;mode='move';lm=[];fl=[];busy=fal
  else if(inCheck(bd,turn))SFX.check();
  draw();}
 function clickAt(e){if(busy||over)return;if(salaOnline && turn !== miColorOnline) return;
-ac();)
+ac();
  const R=cv.getBoundingClientRect(),ray=new THREE.Raycaster();ray.setFromCamera(new THREE.Vector2((e.clientX-R.left)/R.width*2-1,-((e.clientY-R.top)/R.height)*2+1),cam);
  const v=new THREE.Vector3();if(!ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),-.45),v))return;
  const c=Math.floor(v.x+4),r=Math.floor(v.z+4);if(!inb(r,c))return;const p=bd[r][c];
