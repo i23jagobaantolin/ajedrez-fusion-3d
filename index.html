@@ -415,7 +415,7 @@ $('btnCrearSala').onclick = () => {
   const codigo = Math.random().toString(36).substring(2, 7).toUpperCase();
   salaOnline = codigo;
   socket.emit('unirse_sala', codigo);
-  alert('Sala creada. Pasa este código a tu amigo: ' + codigo);
+  alert('Sala creada: ' + codigo + '\nDile a tu amigo que pulse "Unirse a Sala" e introduzca este código.');
 };
 
 $('btnUnirseSala').onclick = () => {
@@ -426,15 +426,17 @@ $('btnUnirseSala').onclick = () => {
 };
 
 socket.on('color_asignado', (color) => {
-  miColorOnline = color === 'blancas' ? 'w' : 'b';
+  miColorOnline = (color === 'blancas') ? 'w' : 'b';
   $('intro').hidden = true;
   reset();
+  // Gira la cámara 180 grados si te tocan las negras
   yawT = nearest(miColorOnline === 'w' ? 0 : Math.PI);
-  alert('Te has unido a la sala ' + salaOnline + '. Juegas con: ' + (miColorOnline === 'w' ? 'BLANCAS' : 'NEGRAS'));
+  $('st').textContent = `Sala ${salaOnline} · Tú eres ${miColorOnline === 'w' ? 'BLANCAS' : 'NEGRAS'}`;
+  alert('Conectado a sala ' + salaOnline + '. Juegas con: ' + (miColorOnline === 'w' ? 'BLANCAS' : 'NEGRAS'));
 });
 
 socket.on('iniciar_partida', () => {
-  alert('¡Tu amigo se ha conectado! Empieza la partida.');
+  alert('¡Rival conectado! Empieza la partida (mueven las blancas).');
 });
 
 socket.on('sala_llena', () => {
@@ -443,17 +445,23 @@ socket.on('sala_llena', () => {
 });
 
 socket.on('rival_desconectado', () => {
-  alert('Tu amigo se ha desconectado.');
+  alert('Tu rival se ha desconectado.');
 });
 
-// Bloquear clics si estamos en online y NO es nuestro turno
+// Bloquear cualquier clic si estamos en online y NO es nuestro turno
 const clickAtOriginal = clickAt;
 clickAt = function(e) {
   if (salaOnline && turn !== miColorOnline) return;
   clickAtOriginal(e);
 };
 
-// Interceptar movimientos normales
+// Bloquear también el botón "Reiniciar" en online para no desincronizar
+const resetOriginal = reset;
+reset = function() {
+  if (salaOnline && !ignorarEnvio && arguments.length > 0) return;
+  resetOriginal();
+};
+
 const doMoveOriginal = doMove;
 doMove = async function(r, c, y, x) {
   if (salaOnline && !ignorarEnvio) {
@@ -462,7 +470,6 @@ doMove = async function(r, c, y, x) {
   return doMoveOriginal(r, c, y, x);
 };
 
-// Interceptar disparos del Francotirador
 const doSnipeOriginal = doSnipe;
 doSnipe = async function(r, c, y, x) {
   if (salaOnline && !ignorarEnvio) {
@@ -471,7 +478,6 @@ doSnipe = async function(r, c, y, x) {
   return doSnipeOriginal(r, c, y, x);
 };
 
-// Interceptar fusiones
 const doFuseOriginal = doFuse;
 doFuse = async function(r1, c1, r2, c2) {
   if (salaOnline && !ignorarEnvio) {
@@ -480,7 +486,6 @@ doFuse = async function(r1, c1, r2, c2) {
   return doFuseOriginal(r1, c1, r2, c2);
 };
 
-// Ejecutar en nuestro tablero lo que haga el rival
 socket.on('recibir_movimiento', async (d) => {
   ignorarEnvio = true;
   if (d.tipo === 'move') await doMoveOriginal(d.r, d.c, d.y, d.x);
@@ -488,6 +493,7 @@ socket.on('recibir_movimiento', async (d) => {
   else if (d.tipo === 'fuse') await doFuseOriginal(d.r1, d.c1, d.r2, d.c2);
   ignorarEnvio = false;
 });
+ 
 </script>
 
 </body></html>
