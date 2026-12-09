@@ -85,7 +85,7 @@ button.go.ready{animation:pulse 1.4s infinite}
      <button id="start" class="go">Comenzar partida</button></div>
     <div id="over" class="ov" hidden><h2 id="overT"></h2><button id="again" class="go">Jugar otra vez</button></div>
    </div>
-   <div class="actions"><button id="fuse" class="go">Fusionar</button><button id="reset">Reiniciar</button><button id="snd">Sonido: sí<button id="btnCrearSala" class="go">Crear Sala Online</button>
+   <div class="actions"><button id="fuse" class="go">Fusionar</button><button id="reset">Reiniciar</button><button id="snd">Sonido: sí<button><button id="btnCrearSala" class="go">Crear Sala Online</button>
 <button id="btnUnirseSala">Unirse a Sala</button>
 </button></div>
    <div class="actions"><button class="sm" id="vTop">Vista cenital</button><button class="sm" id="vFlip">Voltear tablero</button><button class="sm" id="vReset">Restablecer vista</button><button class="sm" id="vAuto">Seguir turno: no</button></div>
@@ -103,8 +103,8 @@ button.go.ready{animation:pulse 1.4s infinite}
  </details>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+ <script src="https://socket.io"></script>
 <script>
-<script src="https://socket.io"></script>
 const $=id=>document.getElementById(id),rnd=Math.random;
 const NAMES={P:'Peón',N:'Caballo',B:'Alfil',R:'Torre',Q:'Dama',K:'Rey'};
 const GLY={w:{K:'♔',Q:'♕',R:'♖',B:'♗',N:'♘',P:'♙'},b:{K:'♚',Q:'♛',R:'♜',B:'♝',N:'♞',P:'♟'}};
