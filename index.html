@@ -85,7 +85,9 @@ button.go.ready{animation:pulse 1.4s infinite}
      <button id="start" class="go">Comenzar partida</button></div>
     <div id="over" class="ov" hidden><h2 id="overT"></h2><button id="again" class="go">Jugar otra vez</button></div>
    </div>
-   <div class="actions"><button id="fuse" class="go">Fusionar</button><button id="reset">Reiniciar</button><button id="snd">Sonido: sí</button></div>
+   <div class="actions"><button id="fuse" class="go">Fusionar</button><button id="reset">Reiniciar</button><button id="snd">Sonido: sí<button id="btnCrearSala" class="go">Crear Sala Online</button>
+<button id="btnUnirseSala">Unirse a Sala</button>
+</button></div>
    <div class="actions"><button class="sm" id="vTop">Vista cenital</button><button class="sm" id="vFlip">Voltear tablero</button><button class="sm" id="vReset">Restablecer vista</button><button class="sm" id="vAuto">Seguir turno: no</button></div>
    <div class="skins" id="skins"></div><p id="hint"></p><p class="camhint">Arrastra para girar la cámara · rueda o pellizco para acercar · doble clic para restablecer</p>
   </section>
@@ -102,6 +104,7 @@ button.go.ready{animation:pulse 1.4s infinite}
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
+<script src="https://socket.io"></script>
 const $=id=>document.getElementById(id),rnd=Math.random;
 const NAMES={P:'Peón',N:'Caballo',B:'Alfil',R:'Torre',Q:'Dama',K:'Rey'};
 const GLY={w:{K:'♔',Q:'♕',R:'♖',B:'♗',N:'♘',P:'♙'},b:{K:'♚',Q:'♛',R:'♜',B:'♝',N:'♞',P:'♟'}};
@@ -402,6 +405,89 @@ $('reset').onclick=$('again').onclick=reset;
 $('start').onclick=()=>{$('intro').hidden=true;ac();SFX.move();};
 $('snd').onclick=()=>{snd=!snd;$('snd').textContent='Sonido: '+(snd?'sí':'no');};
 fit();reset();{let s='classic';try{s=localStorage.getItem('chessSkin')||'classic';}catch(e){}applySkin(s);}
+/* ---------- MULTIJUGADOR ONLINE ---------- */
+const socket = io();
+let salaOnline = null;
+let miColorOnline = null; // 'w' (blancas) o 'b' (negras)
+let ignorarEnvio = false;
+
+$('btnCrearSala').onclick = () => {
+  const codigo = Math.random().toString(36).substring(2, 7).toUpperCase();
+  salaOnline = codigo;
+  socket.emit('unirse_sala', codigo);
+  alert('Sala creada. Pasa este código a tu amigo: ' + codigo);
+};
+
+$('btnUnirseSala').onclick = () => {
+  const codigo = prompt('Introduce el código de la sala de tu amigo:');
+  if (!codigo) return;
+  salaOnline = codigo.trim().toUpperCase();
+  socket.emit('unirse_sala', salaOnline);
+};
+
+socket.on('color_asignado', (color) => {
+  miColorOnline = color === 'blancas' ? 'w' : 'b';
+  $('intro').hidden = true;
+  reset();
+  yawT = nearest(miColorOnline === 'w' ? 0 : Math.PI);
+  alert('Te has unido a la sala ' + salaOnline + '. Juegas con: ' + (miColorOnline === 'w' ? 'BLANCAS' : 'NEGRAS'));
+});
+
+socket.on('iniciar_partida', () => {
+  alert('¡Tu amigo se ha conectado! Empieza la partida.');
+});
+
+socket.on('sala_llena', () => {
+  alert('Esa sala ya está llena.');
+  salaOnline = null;
+});
+
+socket.on('rival_desconectado', () => {
+  alert('Tu amigo se ha desconectado.');
+});
+
+// Bloquear clics si estamos en online y NO es nuestro turno
+const clickAtOriginal = clickAt;
+clickAt = function(e) {
+  if (salaOnline && turn !== miColorOnline) return;
+  clickAtOriginal(e);
+};
+
+// Interceptar movimientos normales
+const doMoveOriginal = doMove;
+doMove = async function(r, c, y, x) {
+  if (salaOnline && !ignorarEnvio) {
+    socket.emit('enviar_movimiento', { sala: salaOnline, tipo: 'move', r, c, y, x });
+  }
+  return doMoveOriginal(r, c, y, x);
+};
+
+// Interceptar disparos del Francotirador
+const doSnipeOriginal = doSnipe;
+doSnipe = async function(r, c, y, x) {
+  if (salaOnline && !ignorarEnvio) {
+    socket.emit('enviar_movimiento', { sala: salaOnline, tipo: 'snipe', r, c, y, x });
+  }
+  return doSnipeOriginal(r, c, y, x);
+};
+
+// Interceptar fusiones
+const doFuseOriginal = doFuse;
+doFuse = async function(r1, c1, r2, c2) {
+  if (salaOnline && !ignorarEnvio) {
+    socket.emit('enviar_movimiento', { sala: salaOnline, tipo: 'fuse', r1, c1, r2, c2 });
+  }
+  return doFuseOriginal(r1, c1, r2, c2);
+};
+
+// Ejecutar en nuestro tablero lo que haga el rival
+socket.on('recibir_movimiento', async (d) => {
+  ignorarEnvio = true;
+  if (d.tipo === 'move') await doMoveOriginal(d.r, d.c, d.y, d.x);
+  else if (d.tipo === 'snipe') await doSnipeOriginal(d.r, d.c, d.y, d.x);
+  else if (d.tipo === 'fuse') await doFuseOriginal(d.r1, d.c1, d.r2, d.c2);
+  ignorarEnvio = false;
+});
 </script>
 
 </body></html>
